@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<style>html{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Policy Routing SOP</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, an SOP staff click through to learn the routing
+   IDEA a transit line map: each policy type is a line, each reviewer a station, the item is the train
+   PICTURE the live route map with a token travelling the chosen line and scenario
+   COLOUR OPDS navy ground up top, white below; blue, green, orange as working colours, one per line
+   TYPE Inter Tight display + Inter text
+   LAYOUT laptop: title and line picker across, map full width, station card + scenario player side by side; phone: vertical line, card and player stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1424);--ink:light-dark(#141a2b,#e9edf6);--mute:light-dark(#525b6e,#a6b0c4);--line:light-dark(#e2e6ee,#27304a);--panel:light-dark(#f4f6fa,#161e33);--navy:#22407F;--navy2:#1a3266;--blue:#385DAB;--green:#5E9A1A;--lime:#95C93D;--orange:#E8890C;--amber:#FAA31A;--hero-ink:#ffffff;--hero-mute:#c9d4ec}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+/* hero */
+.hero{background:var(--navy);color:var(--hero-ink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.6rem);position:relative}
+.strip{display:grid;grid-template-columns:3fr 1fr 1fr;height:6px}.strip i:nth-child(1){background:var(--blue)}.strip i:nth-child(2){background:var(--lime)}.strip i:nth-child(3){background:var(--amber)}
+.top{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(32px,4.6vw,50px);font-weight:800;max-width:15ch}
+.top p{margin:10px 0 0;color:var(--hero-mute);max-width:54ch}
+.glance{display:flex;gap:28px;flex-wrap:wrap}
+.glance div{display:grid}
+.glance b{font-family:"Inter Tight",Inter,sans-serif;font-size:clamp(34px,4vw,48px);line-height:1;font-weight:800;color:var(--gc,#fff);white-space:nowrap}
+.glance span{font-size:14px;color:var(--hero-mute)}
+.lines{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.lines button{display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:999px;padding:8px 14px 8px 10px;font-weight:600;font-size:15px;transition:background .2s,border-color .2s}
+.lines button i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px rgba(255,255,255,.15)}
+.lines button[aria-pressed=true]{background:#fff;color:var(--navy);border-color:#fff}
+.lines button:hover{border-color:#fff}
+/* map */
+.map{position:relative;margin-top:30px;padding:30px 0 10px}
+.track{position:absolute;left:var(--x0);right:var(--x1);top:58px;height:8px;border-radius:8px;background:rgba(255,255,255,.14);overflow:hidden}
+.track b{position:absolute;inset:0;background:var(--lc);transform-origin:left;transform:scaleX(var(--p,0));transition:transform .9s cubic-bezier(.6,0,.2,1)}
+.stations{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));position:relative}
+.st{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;background:none;border:0;color:#fff;padding:0 4px;animation:pop .5s backwards}
+.st .dot{width:44px;height:44px;border-radius:50%;background:var(--navy);border:5px solid var(--lc);display:grid;place-items:center;transition:transform .25s,background .25s;font-weight:700;font-size:14px}
+.st.past .dot{background:var(--lc)}
+.st[aria-pressed=true] .dot{transform:scale(1.18);box-shadow:0 0 0 6px rgba(255,255,255,.18)}
+.st:hover .dot{transform:scale(1.1)}
+.st .txt{display:grid;gap:2px}
+.st strong{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-size:17px;line-height:1.15}
+.st span{font-size:13px;color:var(--hero-mute)}
+.st.mine .dot::after{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:var(--amber);transform:translate(18px,-18px)}
+.st .dot{position:relative}
+.token{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:9px;background:var(--amber);box-shadow:0 6px 16px rgba(0,0,0,.35);display:grid;place-items:center;transition:left .9s cubic-bezier(.6,0,.2,1),top .9s cubic-bezier(.6,0,.2,1),background .3s;z-index:3;pointer-events:none}
+.token svg{width:16px;height:16px}
+.token.back{background:#ff7a59}.token.rc{background:#b47cff}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}}
+/* detail + player */
+.dock{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;margin-top:30px}
+.card{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px 24px;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+.card h3{font-size:24px}
+.who{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.who i{width:10px;height:10px;border-radius:50%;background:var(--lc)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin:16px 0 0}
+.facts div{background:var(--panel);border-radius:10px;padding:10px 12px}
+.facts dt{font-size:13px;color:var(--mute)}.facts dd{margin:2px 0 0;font-weight:600;font-size:15px}
+.do{margin:14px 0 0;padding-left:20px}.do li{margin:4px 0}
+.fade{animation:fade .35s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.player h3{font-size:20px}
+.scen{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 14px}
+.scen button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:9px 12px;font-weight:600;font-size:14px}
+.scen button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.log{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.log li{position:relative;padding:5px 0 5px 18px;color:var(--mute);font-size:15px;transition:color .3s}
+.log li::before{content:"";position:absolute;left:-7px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--line);transition:all .3s}
+.log li.on{color:var(--ink);font-weight:600}.log li.on::before{background:var(--amber);border-color:var(--amber)}
+.log li.done::before{background:var(--blue);border-color:var(--blue)}.log li.done{color:var(--ink)}
+.ctrl{display:flex;gap:8px;margin-top:14px}
+.ctrl button{border:0;border-radius:10px;padding:10px 16px;font-weight:600;background:var(--navy);color:#fff}
+.ctrl button.ghost{background:var(--panel);color:var(--ink)}
+/* roles */
+.sec-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px;margin-bottom:22px}
+.sec-h h2{font-size:clamp(28px,3.4vw,40px)}
+.sec-h p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+.seg{display:flex;flex-wrap:wrap;gap:6px;background:var(--panel);padding:5px;border-radius:12px}
+.seg button{border:0;background:transparent;color:var(--ink);padding:9px 14px;border-radius:9px;font-weight:600;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.role{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;align-items:start}
+.role .big{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-size:26px;font-weight:700;line-height:1.2}
+.role ul{margin:12px 0 0;padding-left:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:600}
+.chips button:hover{border-color:var(--blue);color:var(--blue)}
+.rule{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border-radius:14px;padding:16px 18px;margin-top:12px}
+.rule svg{flex:none;width:40px;height:40px}
+/* guide */
+.guide{display:grid;grid-template-columns:280px minmax(0,1fr);gap:28px;align-items:start}
+.steps{list-style:none;margin:0;padding:0;position:sticky;top:16px}
+.steps button{width:100%;display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;text-align:left;border:0;background:none;color:var(--ink);padding:9px 10px;border-radius:10px;font-weight:500;font-size:15px}
+.steps button b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--panel);font-size:13px;font-weight:700;transition:all .25s}
+.steps button[aria-current=step]{background:var(--panel);font-weight:700}
+.steps button[aria-current=step] b{background:var(--blue);color:#fff}
+.steps button.seen b{background:var(--lime);color:#1d3304}
+.steps button.dim{opacity:.38}
+.bar{height:6px;border-radius:6px;background:var(--panel);margin:0 0 18px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .5s}
+.pane h3{font-size:clamp(24px,2.6vw,32px)}
+.tags{display:flex;gap:6px;margin:8px 0 12px;flex-wrap:wrap}
+.tags span{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
+.pane ol,.pane ul{padding-left:22px;margin:10px 0}.pane li{margin:5px 0}
+.note{border-left:4px solid var(--amber);background:color-mix(in srgb,var(--amber) 12%,transparent);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0;font-size:15px}
+.shots{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-top:14px}
+.shots figure{flex:0 0 auto;max-width:min(100%,640px);scroll-snap-align:start;margin:0}
+.shots button{border:1px solid var(--line);background:#fff;padding:0;border-radius:12px;overflow:hidden;display:block}
+.shots img{display:block;max-height:340px;width:auto;max-width:100%}
+.shots figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
+.nav button{border:0;border-radius:10px;padding:11px 18px;font-weight:600;background:var(--navy);color:#fff}
+.nav button:disabled{opacity:.35;cursor:default}
+.nav .ghost{background:var(--panel);color:var(--ink)}
+/* statuses */
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:12px}
+.stat button{text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:16px;display:grid;gap:4px;transition:transform .2s,border-color .2s}
+.stat button:hover{transform:translateY(-3px);border-color:var(--blue)}
+.stat b{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-size:19px}.stat span{color:var(--mute);font-size:15px}
+.stat em{font-style:normal;font-size:13px;font-weight:600;color:var(--blue)}
+.alt{background:var(--panel)}
+.rem{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:14px}
+.rem div{background:var(--bg);border-radius:14px;padding:18px}
+.rem b{display:block;font-family:"Inter Tight",Inter,system-ui,sans-serif;font-size:18px;margin-bottom:4px}
+.rem span{color:var(--mute);font-size:15px}
+footer{font-size:14px;color:var(--mute)}
+/* lightbox */
+.lb{position:fixed;inset:0;background:rgba(8,12,24,.86);display:grid;place-items:center;padding:max(4vw,16px);z-index:20;animation:fade .2s}
+.lb img{max-width:100%;max-height:86vh;border-radius:10px;background:#fff}
+.lb p{color:#fff;text-align:center;margin:10px 0 0}
+.lb button{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));border:0;background:#fff;color:#000;border-radius:999px;padding:8px 14px;font-weight:700}
+@media(max-width:860px){.dock,.role,.guide{grid-template-columns:minmax(0,1fr)}.steps{position:static;display:flex;overflow-x:auto;gap:6px;scroll-snap-type:x mandatory}.steps li{flex:0 0 auto;scroll-snap-align:start}.steps button{grid-template-columns:30px auto;white-space:nowrap}}
+@media(max-width:640px){.track{left:calc(var(--x0) - 4px)!important;right:auto;top:var(--y0)!important;bottom:var(--y1);width:8px;height:auto}.track b{transform-origin:top;transform:scaleY(var(--p,0))}.stations{grid-template-columns:minmax(0,1fr)!important;gap:16px}.st{flex-direction:row;text-align:left;gap:14px;padding:0}.st .txt{display:grid}.map{padding:6px 0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+
+<section class="band hero">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>How a policy moves through the Routing Portal</h1>
+        <p>Pick a policy type, tap any stop to see who acts and what they get, or play a scenario to watch an item travel the route.</p>
+      </div>
+      <div class="glance" id="glance" aria-live="polite"></div>
+    </div>
+    <div class="lines" id="lines" role="group" aria-label="Policy type"></div>
+    <div class="map" id="map">
+      <div class="track" id="track"><b></b></div>
+      <div class="stations" id="stations"></div>
+      <div class="token" id="token" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="#1d2a44" stroke-width="2"><path d="M4 2h6l3 3v9H4z"/><path d="M6 8h5M6 11h4"/></svg></div>
+    </div>
+    <div class="dock">
+      <article class="card" id="detail" aria-live="polite"></article>
+      <article class="card player">
+        <h3>Play a scenario</h3>
+        <div class="scen" id="scen" role="group" aria-label="Scenario"></div>
+        <ol class="log" id="log"></ol>
+        <div class="ctrl"><button id="play">▶ Play</button><button class="ghost" id="reset">Reset</button></div>
+      </article>
+    </div>
+  </div>
+</section>
+<div class="strip"><i></i><i></i><i></i></div>
+
+<section class="band">
+  <div class="wrap">
+    <div class="sec-h">
+      <div><h2>What's my part?</h2><p>Choose your role. Your stops light up on the map and your steps are listed below.</p></div>
+      <div class="seg" id="roles" role="group" aria-label="Role"></div>
+    </div>
+    <div class="role fade" id="role"></div>
+  </div>
+</section>
+
+<section class="band alt" id="guide-sec">
+  <div class="wrap">
+    <div class="sec-h"><div><h2>Step by step</h2><p>Follow along in order, or jump to the step you need. Tap a screenshot to enlarge it.</p></div></div>
+    <div class="guide">
+      <ol class="steps" id="steps"></ol>
+      <div>
+        <div class="bar"><i id="prog"></i></div>
+        <div class="pane" id="pane" aria-live="polite"></div>
+        <div class="nav"><button class="ghost" id="prev">← Back</button><button id="next">Next →</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="sec-h"><div><h2>What each status means</h2><p>Tap a status to see where it sits on the route.</p></div></div>
+    <div class="stat" id="stat"></div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <div class="sec-h"><div><h2>Four things to always do</h2></div></div>
+    <div class="rem">
+      <div><b>Back up before you edit</b><span>Save a Word copy with reviewer comments and tracked changes in the Working Folder at every stage, then edit the online file.</span></div>
+      <div><b>Respond in Teams Approvals</b><span>Approve and Return for Edits happen in Approvals. Return for R&amp;C starts from the item page in the portal.</span></div>
+      <div><b>Track in Review &amp; Search</b><span>The PS II follows every item's stage and next action from Review &amp; Search.</span></div>
+      <div><b>Plan your coverage</b><span>Out of the office? Email the ASA II so a backup reviewer is set in the portal.</span></div>
+    </div>
+    <footer style="margin-top:28px">Standard Operating Procedure · CFS &amp; FC Policy Routing Portal · Office of Policy Development and Support, Riverside County DPSS. Questions about the portal, lists or approvers go to the ASA II.</footer>
+  </div>
+</section>
+
+<script>
+{
+const ST={
+  sub:{n:"Submitted",who:"PS II",role:"psii",status:"New",email:"No email",act:["Submit the policy in the portal: title, type, people involved, documents and reviewer notes.","Forms: add a note when a Spanish translation is needed."],guide:"submit"},
+  sup:{n:"Supervisor",who:"Supervisor",role:"sup",status:"Supervisor Review",email:"Supervisor Review requested",act:["Open the request in Teams Approvals and review the documents in Word desktop.","Approve to move it on, Return for Edits to send it to the PS II, or Return for R&C from the portal item page."],guide:"respond"},
+  psii:{n:"PS II review",who:"PS II",role:"psii",status:"PS II",email:"PS II Review requested",act:["Final check that the document is ready.","Continue routing, or send it back for revision."],guide:"respond"},
+  rm:{n:"Regional Manager",who:"Regional Manager",role:"rm",status:"RM Review",email:"RM Review requested",act:["Secondary review in Teams Approvals.","Approve, or Return for Edits back to the PS II."],guide:"respond"},
+  exec:{n:"Executive",who:"Executive team",role:"exec",status:"Executive Review",email:"For your review",act:["Final review, 21-day window.","Comments are sent to the PS II in the completion email."],guide:"final"},
+  dd:{n:"Deputy Director",who:"Deputy Director",role:"exec",status:"Deputy Director Review",email:"For your review",act:["Final review for CFS Alerts, 21-day window.","Approve, or return for edits."],guide:"final"},
+  done:{n:"Complete",who:"PS II",role:"psii",status:"Completed",email:"Approved / Review complete",act:["Read the reviewer comments in the completion email.","Confirm the final version is accurate, then publish and distribute."],guide:"final"}
+};
+const LINES=[
+  {id:"cfsp",n:"CFS Policy",c:"#4f86e8",stops:["sub","sup","psii","rm","exec","done"],end:"Goes to the Executive team"},
+  {id:"cfsa",n:"CFS Alert",c:"#FAA31A",stops:["sub","sup","psii","rm","dd","done"],end:"Goes to a Deputy Director"},
+  {id:"fcp",n:"FC Policy",c:"#95C93D",stops:["sub","sup","psii","rm","done"],end:"Ends after the Regional Manager"},
+  {id:"fcr",n:"FC Resources/Forms/DYK",c:"#3cc7c0",stops:["sub","sup","psii","done"],end:"Ends after the PS II"},
+  {id:"cfr",n:"CFS Resources/Forms/DYK",c:"#e47fd0",stops:["sub","sup","psii","done"],end:"Ends after the PS II"}
+];
+const SCEN={
+  approve:{n:"Approved all the way",run:l=>l.stops.map((s,i)=>({at:s,t:i==0?"PS II submits the item":s=="done"?"Completed. PS II gets the completion email":ST[s].n+" approves"}))},
+  edits:{n:"Returned for edits",run:l=>[{at:"sub",t:"PS II submits the item"},{at:"sup",t:"Supervisor selects Return for Edits"},{at:"sub",t:"PS II saves a backup, revises and selects Resubmit",k:"back"},{at:"sup",t:"Item goes straight back to the Supervisor"},...l.stops.slice(2).map(s=>({at:s,t:s=="done"?"Completed":ST[s].n+" approves"}))]},
+  rc:{n:"Return for R&C",run:l=>[{at:"sub",t:"PS II submits the item"},{at:"sup",t:"Supervisor selects Return for R&C on the item page"},{at:"sub",t:"Item is tagged R&C with the PS II, no due date",k:"rc"},{at:"sub",t:"PS II updates documents and selects R&C Completed",k:"rc"},{at:"sup",t:"Back to the Supervisor marked R&C Completed"},...l.stops.slice(2).map(s=>({at:s,t:s=="done"?"Completed":ST[s].n+" approves"}))]}
+};
+const ROLES={
+  psii:{n:"PS II",d:"Prepare and submit policies, keep Working Folder backups, make revisions and keep versions straight.",g:["access","submit","track","revise","rcdone","final"]},
+  sup:{n:"Supervisor",d:"Review, give feedback, approve or ask for revisions. Only the Supervisor can return an item for R&C.",g:["access","open","respond","rcstart"]},
+  rm:{n:"Regional Manager",d:"Secondary review. Approve or ask for revisions.",g:["open","respond"]},
+  exec:{n:"Executive / DD",d:"Final review, and feedback when needed.",g:["open","respond","final"]},
+  asa:{n:"ASA II",d:"Maintain the SharePoint lists, Power Automate flows and approver matrices. Set backup reviewers when someone is out.",g:["access","track"]}
+};
+const I=n=>"img/s"+n+".webp";
+const G=[
+  {id:"access",t:"Open the portal",who:["Everyone"],b:["In Microsoft Teams, select <b>Channels</b>, expand <b>DPSS-CFS Family Services</b> and select <b>General</b>.","Select the <b>Policy Intake</b> tab."],note:"Tip: right-click the tab, select Open in browser, and bookmark the page.",img:[[2,"Teams channel list"],[3,"Policy Intake tab"],[4,"Open in browser"]]},
+  {id:"submit",t:"Submit a policy",who:["PS II"],b:["Select <b>Submit Policy</b> in the left panel.","Enter the title, pick the policy type and confirm who is involved.","Attach the documents, add reviewer notes and select <b>Submit</b>."],note:"Forms: add a note when a Spanish translation is needed.",img:[[5,"Submit Policy in the left panel"],[6,"Submit form"]]},
+  {id:"track",t:"Track review requests",who:["PS II","Reviewers"],b:["Reviewers get an email and a request in <b>Teams Approvals</b>.","The PS II follows the item in <b>Review &amp; Search</b>: stage, next action and who has it."],img:[[7,"Review & Search"],[8,"Item list with stages"]]},
+  {id:"open",t:"Open a review request",who:["Reviewers"],b:["The email has document links, submission notes and buttons for Approvals, SharePoint and the portal.","Select <b>Review &amp; respond</b> to answer in Teams Approvals."],note:"Can't find the request? Use the dropdown at the top right of Approvals and pick the portal's environment (the SOP shows DPSS Sandbox).",img:[[9,"Review request email"],[10,"Environment dropdown in Approvals"]]},
+  {id:"respond",t:"Review and respond",who:["Reviewers"],b:["Find the pending request in Approvals.","Open the documents in <b>Word desktop</b> to use comments and editing tools.","Back in Approvals, add comments, then select <b>Approve</b> to move it on or <b>Return for Edits</b> to ask for revisions."],img:[[11,"Pending request in Approvals"],[12,"Open in desktop app"],[13,"Approve or Return for Edits"]]},
+  {id:"revise",t:"Revise and resubmit",who:["PS II"],b:["You get an email with the reviewer's comments and a link to the item. The item page shows the stage, next action, comments and documents.","<b>1.</b> Save a Word backup with comments and tracked changes in the Working Folder.","<b>2.</b> Make the revisions and replace the online draft.","<b>3.</b> Save, then select <b>Resubmit for review</b>. It goes straight back to the reviewer who asked for edits."],note:"Changes aren't final until saved. Removed a document by mistake? Select Discard to restore it.",img:[[14,"Item page with comments and documents"]]},
+  {id:"rcstart",t:"Return for R&C (SME)",who:["Supervisor"],b:["From the item page in the portal, select <b>Return for R&amp;C</b>. Approve and Return for Edits stay in Teams Approvals.","The PS II gets an R&amp;C email. The item is tagged R&amp;C so it's clearly different from edits.","There's no due date. It stays with the PS II until R&amp;C is marked complete."],img:[[15,"Return for R&C on the item page"]]},
+  {id:"rcdone",t:"Complete R&C",who:["PS II"],b:["Save a backup, then update the documents if needed.","Find the item in the portal, select <b>Details</b>, then <b>R&amp;C Completed</b>.","It returns to the Supervisor marked R&amp;C Completed, to approve or return for edits."],note:"FC User Guides, Forms, and Charts and Tools: after R&C, attach the eblast and PS II form with the final documents for final approval.",img:[[16,"Item details with R&C Completed"],[17,"R&C Completed bar"]]},
+  {id:"final",t:"Final review and publication",who:["PS II","RM","Executive"],b:["For CFS Policy: after the Supervisor, the PS II does final review, the RM approves, then it goes to the Executive team. Each stage uses the same email layout.","When the last review closes, the PS II gets a completion email with comments and confirmation it's approved for publication.","Check the comments, confirm the final version is accurate, then publish and distribute."],img:[[18,"Stage email"],[19,"Completion email"]]}
+];
+const STATUS=[["New","Policy submitted","sub"],["Supervisor Review","Waiting on the Supervisor","sup"],["Review/Edits","Back with the PS II for changes","sub"],["PS II","PS II final review","psii"],["RM Review","Waiting on the Regional Manager","rm"],["Executive Review","Waiting on the Executive team","exec"],["Completed","Approval process complete","done"]];
+
+const $=id=>document.getElementById(id);
+let line=LINES[0],sel="sub",role=null,scen="approve",timer=null,idx=-1,gi=0;const seen=new Set();
+const lab=s=>(s=="psii"?"PS II":ST[s].n);
+
+function drawGlance(){const r=line.stops.filter(s=>s!="sub"&&s!="done").length;$("glance").style.setProperty("--gc",line.c);$("glance").innerHTML=`<div><b>${line.stops.length}</b><span>stops</span></div><div><b>${r}</b><span>reviews</span></div><div><b>${line.stops.length-1}</b><span>emails</span></div><div style="align-self:end;max-width:14em"><span>${line.n}</span><span style="color:#fff;font-weight:600">${line.end}</span></div>`}
+function drawLines(){drawGlance();$("lines").innerHTML=LINES.map(l=>`<button aria-pressed="${l.id==line.id}" data-l="${l.id}" style="--c:${l.c}"><i></i>${l.n}</button>`).join("")}
+function drawMap(){
+  const m=$("map");m.style.setProperty("--lc",line.c);m.style.setProperty("--n",line.stops.length);
+  const mine=role?line.stops.filter(s=>ST[s].role==role):[];
+  $("stations").innerHTML=line.stops.map((s,i)=>`<button class="st${mine.includes(s)?" mine":""}" data-s="${s}" aria-pressed="${s==sel}" style="animation-delay:${i*60}ms"><span class="dot">${i+1}</span><span class="txt"><strong>${lab(s)}</strong><span>${ST[s].who}</span></span></button>`).join("");
+  requestAnimationFrame(()=>{place();});
+}
+function center(s){const m=$("map").getBoundingClientRect(),d=$("stations").querySelector(`[data-s="${s}"] .dot`).getBoundingClientRect();return[d.left-m.left+d.width/2,d.top-m.top+d.height/2]}
+function place(){
+  const f=center(line.stops[0]),l=center(line.stops.at(-1)),w=$("map").clientWidth,t=$("track");
+  t.style.setProperty("--x0",f[0]+"px");t.style.setProperty("--x1",(w-l[0])+"px");t.style.setProperty("--y0",f[1]+"px");t.style.setProperty("--y1",($("map").clientHeight-l[1])+"px");
+  t.style.top=(f[1]-4)+"px";
+  const at=idx>=0?cur()[idx].at:sel,[x,y]=center(at),tk=$("token");tk.style.left=x+"px";tk.style.top=(y-34)+"px";
+  if(innerWidth<=640){tk.style.left=(x+22)+"px";tk.style.top=(y-20)+"px"}
+  const p=line.stops.indexOf(at)/(line.stops.length-1);t.style.setProperty("--p",p);
+  $("stations").querySelectorAll(".st").forEach(b=>b.classList.toggle("past",line.stops.indexOf(b.dataset.s)<=line.stops.indexOf(at)));
+}
+function drawDetail(){
+  const s=ST[sel],n=line.stops.indexOf(sel),nx=line.stops[n+1];
+  $("detail").innerHTML=`<div class="fade"><div class="who"><i></i>Stop ${n+1} of ${line.stops.length} · ${line.n}</div><h3>${lab(sel)}</h3>
+  <dl class="facts"><div><dt>Who acts</dt><dd>${s.who}</dd></div><div><dt>Status shown</dt><dd>${s.status}</dd></div><div><dt>Email sent</dt><dd>${s.email}</dd></div><div><dt>Next stop</dt><dd>${nx?lab(nx):"None, route ends"}</dd></div></dl>
+  <ul class="do">${s.act.map(a=>`<li>${a}</li>`).join("")}</ul>
+  <div class="chips"><button data-g="${s.guide}">See the steps →</button></div></div>`;
+  $("detail").style.setProperty("--lc",line.c);
+}
+const cur=()=>SCEN[scen].run(line);
+function drawScen(){
+  $("scen").innerHTML=Object.entries(SCEN).map(([k,v])=>`<button data-k="${k}" aria-pressed="${k==scen}">${v.n}</button>`).join("");
+  $("log").innerHTML=cur().map((e,i)=>`<li class="${i<idx?"done":i==idx?"on":""}">${e.t}</li>`).join("");
+}
+function step(){
+  const c=cur();idx++;
+  if(idx>=c.length){stop();idx=c.length-1;return}
+  const e=c[idx];sel=e.at;const tk=$("token");tk.className="token"+(e.k?" "+e.k:"");
+  drawScen();drawDetail();$("stations").querySelectorAll(".st").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s==sel));place();
+  timer=setTimeout(step,1500);
+}
+function stop(){clearTimeout(timer);timer=null;$("play").textContent="▶ Play"}
+function reset(){stop();idx=-1;sel=line.stops[0];$("token").className="token";drawScen();drawMap();drawDetail()}
+$("play").onclick=()=>{if(timer){stop();return}if(idx>=cur().length-1)idx=-1;$("play").textContent="❚❚ Pause";step()};
+$("reset").onclick=reset;
+$("lines").onclick=e=>{const b=e.target.closest("button");if(!b)return;line=LINES.find(l=>l.id==b.dataset.l);drawLines();reset()};
+$("stations").onclick=e=>{const b=e.target.closest(".st");if(!b)return;stop();idx=-1;sel=b.dataset.s;$("token").className="token";drawScen();drawMap();drawDetail()};
+$("scen").onclick=e=>{const b=e.target.closest("button");if(!b)return;scen=b.dataset.k;reset();$("play").click()};
+document.addEventListener("click",e=>{const g=e.target.closest("[data-g]");if(g){goStep(G.findIndex(x=>x.id==g.dataset.g));$("guide-sec").scrollIntoView({behavior:"smooth"})}});
+
+function drawRoles(){
+  $("roles").innerHTML=Object.entries(ROLES).map(([k,v])=>`<button data-r="${k}" aria-pressed="${k==role}">${v.n}</button>`).join("");
+  const r=ROLES[role||"psii"],k=role||"psii";
+  const stops=LINES.flatMap(l=>l.stops).filter((s,i,a)=>a.indexOf(s)==i&&ST[s].role==k);
+  $("role").innerHTML=`<div><div class="big">${r.d}</div>${stops.length?`<p style="color:var(--mute);margin:12px 0 0">Your stops on the route: <b style="color:var(--ink)">${stops.map(lab).join(", ")}</b></p>`:`<p style="color:var(--mute);margin:12px 0 0">You support the route behind the scenes and aren't a stop on it.</p>`}
+  <div class="rule"><svg viewBox="0 0 40 40" fill="none" stroke="var(--blue)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h14l7 7v21H9z"/><path d="M23 6v7h7"/><path d="M15 24l4 4 7-8" stroke="var(--green)"/></svg><div><b>Before any edit</b><br><span style="color:var(--mute)">Save a Word backup with comments and tracked changes in the Working Folder. Keep every backup for the audit trail.</span></div></div></div>
+  <div><b>Your steps</b><div class="chips">${r.g.map(id=>{const g=G.find(x=>x.id==id);return`<button data-g="${id}">${G.indexOf(g)+1}. ${g.t}</button>`}).join("")}</div>
+  ${k=="sup"||k=="rm"||k=="exec"?`<div class="rule"><svg viewBox="0 0 40 40" fill="none" stroke="var(--orange)" stroke-width="2.4" stroke-linecap="round"><circle cx="20" cy="20" r="14"/><path d="M20 12v9l6 4"/></svg><div><b>Going to be out?</b><br><span style="color:var(--mute)">Email the ASA II so a backup reviewer is set in the portal before you leave.</span></div></div>`:""}</div>`;
+  $("role").classList.remove("fade");void $("role").offsetWidth;$("role").classList.add("fade");
+  $("steps").querySelectorAll("button").forEach((b,i)=>b.classList.toggle("dim",!!role&&!r.g.includes(G[i].id)));
+}
+$("roles").onclick=e=>{const b=e.target.closest("button");if(!b)return;role=role==b.dataset.r?null:b.dataset.r;drawRoles();drawMap()};
+
+function drawSteps(){$("steps").innerHTML=G.map((g,i)=>`<li><button data-i="${i}" ${i==gi?'aria-current="step"':""} class="${seen.has(i)&&i!=gi?"seen":""}"><b>${seen.has(i)&&i!=gi?"✓":i+1}</b>${g.t}</button></li>`).join("");if(role)drawRoles()}
+function goStep(i){
+  if(i<0||i>=G.length)return;seen.add(gi);gi=i;const g=G[i];
+  $("pane").innerHTML=`<div class="fade"><h3>${i+1}. ${g.t}</h3><div class="tags">${g.who.map(w=>`<span>${w}</span>`).join("")}</div>
+  <ul>${g.b.map(x=>`<li>${x}</li>`).join("")}</ul>${g.note?`<div class="note">${g.note}</div>`:""}
+  <div class="shots">${g.img.map(([n,c])=>`<figure><button data-img="${n}" data-cap="${c}"><img src="${I(n)}" alt="${c}" loading="lazy"></button><figcaption>${c}</figcaption></figure>`).join("")}</div></div>`;
+  $("prog").style.width=((i+1)/G.length*100)+"%";$("prev").disabled=i==0;$("next").textContent=i==G.length-1?"Done ✓":"Next →";
+  drawSteps();try{history.replaceState(null,"","#"+g.id)}catch(e){}
+}
+$("steps").onclick=e=>{const b=e.target.closest("button");if(b)goStep(+b.dataset.i)};
+$("prev").onclick=()=>goStep(gi-1);
+$("next").onclick=()=>{if(gi==G.length-1){seen.add(gi);drawSteps();return}goStep(gi+1)};
+document.addEventListener("keydown",e=>{if(document.querySelector(".lb")){if(e.key=="Escape")document.querySelector(".lb").remove();return}if(e.target.closest("input,textarea"))return;const r=$("guide-sec").getBoundingClientRect();if(r.top<innerHeight/2&&r.bottom>innerHeight/2){if(e.key=="ArrowRight")goStep(gi+1);if(e.key=="ArrowLeft")goStep(gi-1)}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-img]");if(!b)return;const d=document.createElement("div");d.className="lb";d.innerHTML=`<div><img src="${I(b.dataset.img)}" alt=""><p></p></div><button>Close ✕</button>`;d.querySelector("p").textContent=b.dataset.cap;d.onclick=ev=>{if(ev.target==d||ev.target.tagName=="BUTTON")d.remove()};document.body.append(d)});
+
+$("stat").innerHTML=STATUS.map(([s,m,at])=>`<button data-at="${at}"><b>${s}</b><span>${m}</span><em>Show on the map →</em></button>`).join("");
+$("stat").onclick=e=>{const b=e.target.closest("button");if(!b)return;const at=b.dataset.at;if(!line.stops.includes(at))line=LINES.find(l=>l.stops.includes(at));stop();idx=-1;sel=at;$("token").className="token";drawLines();drawScen();drawMap();drawDetail();$("map").scrollIntoView({behavior:"smooth",block:"center"})};
+
+new ResizeObserver(()=>place()).observe($("map"));
+drawLines();drawMap();drawDetail();drawScen();drawRoles();
+const h=location.hash.slice(1),hi=G.findIndex(g=>g.id==h);goStep(hi>=0?hi:0);seen.clear();drawSteps();
+setTimeout(()=>{if(!timer&&idx<0)$("play").click()},900);
+}
+</script>
+
+</body>
+</html>
